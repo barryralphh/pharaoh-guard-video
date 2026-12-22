@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: pip install edge-tts==7.2.3 && python3 voice.py
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install edge-tts==7.2.3 && python3 voice.py
       - uses: actions/upload-artifact@v4
         with: {name: audio, path: audio}
   render:
