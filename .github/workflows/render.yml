@@ -60,6 +60,6 @@ jobs:
       - run: python3 assemble.py
       - uses: actions/upload-artifact@v4
         with: {name: video, path: video.mp4}
-      - run: gh release create v${{ github.run_number }} video.mp4 --title "Last Guard of the Pharaoh's Tomb" --notes "Rendered by run ${{ github.run_number }}. Character and dungeon models: KayKit by Kay Lousberg (CC0)."
+      - run: gh release create v${{ github.run_number }} video.mp4 --title "Last Guard of the Pharaoh's Tomb" --notes "Rendered by run ${{ github.run_number }}. Character and dungeon models by Kay Lousberg (CC0)."
         env:
           GH_TOKEN: ${{ github.token }}
