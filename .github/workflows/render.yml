@@ -16,25 +16,37 @@ jobs:
   render:
     needs: voice
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
         scene: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        part: [0, 1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 libxkbcommon0 libgl1
       - run: pip install bpy==4.2.0 "numpy<2"
+      - name: Fetch CC0 KayKit models
+        run: |
+          mkdir -p assets
+          for r in Character-Pack-Adventures Character-Pack-Skeletons Dungeon-Remastered; do
+            git clone -q --depth 1 https://github.com/KayKit-Game-Assets/KayKit-$r-1.0 /tmp/$r
+          done
+          cp /tmp/Character-Pack-*/addons/*/Characters/gltf/*.glb assets/
+          D=$(echo /tmp/Dungeon-Remastered/addons/*/Assets/gltf)
+          for n in floor_tile_large wall torch_mounted chest_gold coin_stack_large coin_stack_medium coin_stack_small; do
+            cp $D/$n.glb assets/ 2>/dev/null || cp $D/$n.gltf.glb assets/$n.glb
+          done
       - uses: actions/download-artifact@v4
         with: {name: audio, path: audio}
       - name: Render
         run: |
           SEC=$(python -c "import json;d=json.load(open('audio/durations.json'))[${{ matrix.scene }}];print(max(2,int(round(d*24)))/24)")
-          python render.py --scene ${{ matrix.scene }} --seconds $SEC --samples 16 --width 960 --height 540 --out frames > blender.log || (tail -50 blender.log; exit 1)
+          python render.py --scene ${{ matrix.scene }} --part ${{ matrix.part }} --parts 2 --seconds $SEC --samples 14 --width 960 --height 540 --out frames > blender.log || (tail -50 blender.log; exit 1)
       - uses: actions/upload-artifact@v4
-        with: {name: "frames-${{ matrix.scene }}", path: frames, retention-days: 1}
+        with: {name: "frames-${{ matrix.scene }}-${{ matrix.part }}", path: frames, retention-days: 1}
   assemble:
     needs: render
     runs-on: ubuntu-24.04
@@ -48,6 +60,6 @@ jobs:
       - run: python3 assemble.py
       - uses: actions/upload-artifact@v4
         with: {name: video, path: video.mp4}
-      - run: gh release create v${{ github.run_number }} video.mp4 --title "Last Guard of the Pharaoh's Tomb" --notes "Rendered by run ${{ github.run_number }}"
+      - run: gh release create v${{ github.run_number }} video.mp4 --title "Last Guard of the Pharaoh's Tomb" --notes "Rendered by run ${{ github.run_number }}. Character and dungeon models: KayKit by Kay Lousberg (CC0)."
         env:
           GH_TOKEN: ${{ github.token }}
